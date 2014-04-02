@@ -22,7 +22,7 @@
 
 ;; (define-struct state (u-f ht))
 
-(define make-state (lambda (u-f ht) `(,u-f . ,ht)))
+(define make-state cons)
 ;; (define state? (lambda (ls) (and (pair? ls) (eqv? (car ls) 'State))))
 (define state-u-f car)
 (define state-ht cdr)
