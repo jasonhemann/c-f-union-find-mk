@@ -5,8 +5,8 @@
 
 (define allocate
   (lambda (state)
-    (make-state (allocate-new-index (state-u-f state))
-                (state-ht state))))
+    (make-state (cons (allocate-new-index (state-u-f-pnl state)) (state-u-f-rank state))
+          (state-ht state))))
 
 (define (s-walk v state)
   (cond
@@ -20,12 +20,11 @@
              ((dummy-payload? pl) root)
              (else pl))))))))
 
-;; (define-struct state (u-f ht))
-
 (define make-state cons)
-;; (define state? (lambda (ls) (and (pair? ls) (eqv? (car ls) 'State))))
 (define state-u-f car)
 (define state-ht cdr)
+(define state-u-f-pnl caar)
+(define state-u-f-rank cdar)
 
 (define empty-state
   (lambda (size)

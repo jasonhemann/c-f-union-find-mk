@@ -60,12 +60,12 @@
                     (union-make-u-f rank parent u-f))))))))))))
 
 (define allocate-new-index
-  (lambda (u-f)
-    (let ((nvi (u-f-nvi u-f))
-          (lengthb (u-f-length u-f)))
+  (lambda (pnl)
+    (let ((nvi (cadr pnl))
+          (lengthb (cddr pnl)))
       (let ((length (unbox lengthb)))
         (cond
           ((= nvi length)
            (set-box! lengthb (* 2 length))
-           (make-u-f (u-f-rank u-f) (extend (u-f-parent u-f)) (add1 nvi) lengthb))
-          (else (make-u-f (u-f-rank u-f) (u-f-parent u-f) (add1 nvi) lengthb)))))))
+           (cons (extend (car pnl)) (cons (add1 nvi) lengthb)))
+          (else (cons (car pnl) (cons (add1 nvi) lengthb))))))))
