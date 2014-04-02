@@ -320,6 +320,10 @@
   (lambda (b q n)
     (logo n b q '())))
 
+(test-check "test 0"
+  (run* (q) (== q 'dog))
+  '(dog))
+
 (test-check "test 1"
   (run* (q) (*o (build-num 2) (build-num 3) q))
   '((#f #t #t)))
