@@ -1,20 +1,21 @@
 #lang racket
 (require C311/trace)
 (require (only-in rnrs/base-6 assert))
+(require data/hamt)
 (require (only-in "p-array.rkt" get set create extend arr-length))
 (provide make-initial-u-f union find allocate-new-index)
 
-(define-struct u-f (rank parent used))
-;; (define make-u-f (lambda (r p u) `(U-F ,r ,p ,u)))
-;; (define u-f-rank cadr)
-;; (define u-f-parent caddr)
-;; (define u-f-used cadddr)
+;; (define-struct u-f (rank parent used))
+(define make-u-f (lambda (r p u) `(U-F ,r ,p ,u)))
+(define u-f-rank cadr)
+(define u-f-parent caddr)
+(define u-f-used cadddr)
 
 (define make-initial-u-f
   (lambda (size)
-    (make-u-f (create size (const (const 0)))
-                (create size (curry +))
-                0)))
+    (make-u-f (hasheqv)
+              (create size (curry +))
+              0)))
 
 (define find-aux
   (lambda (t i)
@@ -43,16 +44,16 @@
         (else 
          (let ((rank (u-f-rank u-f))
                (parent (u-f-parent u-f)))
-           (let ((rank-x (get rank rep-x))
-                 (rank-y (get rank rep-y)))
+           (let ((rank-x (hash-ref rank rep-x 0))
+                 (rank-y (hash-ref rank rep-y 0)))
              (let ((new-rank (add1 (+ rank-x rank-y))))
                (cond
                  ((< rank-y rank-x)
-                  (let ((rank (set rank rep-x new-rank))
+                  (let ((rank (hash-set rank rep-x new-rank))
                         (parent (set parent rep-y rep-x)))
                     (make-u-f rank parent (u-f-used u-f))))
                  (else
-                  (let ((rank (set rank rep-y new-rank))
+                  (let ((rank (hash-set rank rep-y new-rank))
                         (parent (set parent rep-x rep-y)))
                     (make-u-f rank parent (u-f-used u-f)))))))))))))
 
@@ -61,8 +62,8 @@
     (let ((rank (u-f-rank u-f))
           (parent (u-f-parent u-f))
           (used (u-f-used u-f)))
-      (let ((size (sub1 (arr-length rank))))
+      (let ((size (sub1 (arr-length parent))))
         (cond
           ((= used size)
-           (make-u-f (extend rank) (extend parent) (add1 used)))
+           (make-u-f rank (extend parent) (add1 used)))
           (else (make-u-f rank parent (add1 used))))))))

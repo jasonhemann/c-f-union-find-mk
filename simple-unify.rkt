@@ -21,12 +21,12 @@
              ((dummy-payload? pl) root)
              (else pl))))))))
 
-(define-struct state (u-f ht))
+;; (define-struct state (u-f ht))
 
-;; (define make-state (lambda (u-f ht) `(State ,u-f ,ht)))
+(define make-state (lambda (u-f ht) `(,u-f . ,ht)))
 ;; (define state? (lambda (ls) (and (pair? ls) (eqv? (car ls) 'State))))
-;; (define state-u-f cadr)
-;; (define state-ht caddr)
+(define state-u-f car)
+(define state-ht cdr)
 
 (define empty-state
   (lambda (size)

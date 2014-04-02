@@ -3,11 +3,10 @@
 (require (only-in rnrs/base-6 assert))
 (provide get set create extend arr-length)
 
-(define-struct Diff (i/v t))
-;; (define Diff-i/v cadr)
-;; (define Diff-t caddr)
-;; (define make-Diff (lambda (i/v t) `(Diff ,i/v ,t)))
-;; (define Diff? (lambda (x) (and (pair? x) (eq? (car x) 'Diff))))
+;; (define-struct Diff (i/v t))
+(define Diff-i/v car)
+(define Diff-t cdr)
+(define make-Diff cons)
 
 (define-struct extendable-arr (f v))
 ;; (define extendable-arr-f cadr)
@@ -21,7 +20,7 @@
       (cond
         ((Arr? t^)
          (vector-length (extendable-arr-v t^)))
-        ((Diff? t^) (arr-length (Diff-t t^)))))))
+        (else (arr-length (Diff-t t^)))))))
 
 (define extend
   (lambda (t)
@@ -34,7 +33,7 @@
              (let ((new-v (vector-append v (build-vector size (f size)))))
                (set-box! t (make-extendable-arr f new-v))
                t))))
-        ((Diff? t^)
+        (else
          (extend (Diff-t t^))
          t)))))
 
@@ -50,7 +49,7 @@
     (let ((t^ (unbox t)))
       (cond
         ((Arr? t^) (void))
-        ((Diff? t^)
+        (else
          (let ((i/v (Diff-i/v t^))
                (t0 (Diff-t t^)))
            (reroot t0)
@@ -64,20 +63,20 @@
                       (vector-set! t0^-v i v)
                       (set-box! t t0^)
                       (set-box! t0 (make-Diff `(,i . ,v^) t))))))
-               ((Diff? t0^) (assert #f))))))))))
+               (else (assert #f))))))))))
 
 (define get
   (lambda (t i)
     (let ((t^ (unbox t)))
       (cond
         ((Arr? t^) (vector-ref (extendable-arr-v t^) i))
-        ((Diff? t^)
+        (else
          (begin
            (reroot t)
            (let ((t^ (unbox t)))
              (cond
                ((Arr? t^) (vector-ref (extendable-arr-v t^) i))
-               ((Diff? t^) (assert #f))))))))))
+               (else (assert #f))))))))))
 
 (define set
   (lambda (t i v)
@@ -94,4 +93,4 @@
                 (let ((res (box t^)))
                   (set-box! t (make-Diff `(,i . ,old) res))
                   res))))
-           ((Diff? t^) (assert #f))))))))
+           (else (assert #f))))))))
