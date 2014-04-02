@@ -1,7 +1,6 @@
 #lang racket
 (require C311/trace)
 (require (only-in "c-f-union-find.rkt" make-initial-u-f union find allocate-new-index))
-(require data/hamt)
 (provide unify empty-state allocate var? s-walk)
 
 (define allocate
