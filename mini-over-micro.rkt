@@ -1,21 +1,30 @@
 #lang racket
-(require (only-in "microKanren-for-new-unify.rkt" == conj disj call/fresh prt empty-s))
-(require (only-in "simple-unify.rkt" var? s-walk))
-(provide fresh conde run run* == prt empty-s)
+(require (only-in "microKanren-for-new-unify.rkt" == conj disj call/fresh prt call/empty-s reify-1st))
+(provide fresh conde run run* == prt)
 
 ;; Things we're planning on doing still:
 
-;; call/empty-state and the entirety of reify want to be refactored
-;; out of this and into either micorKanren-for-... or
-;; simple-unify. Dunno which yet. 
+;; 0) Refactor out the location of call/empty-s, reify-1st, and call/fresh.
 
+;; The information about the representation of the state should be
+;; contained, and not allowed to "bleed out" like that. How tightly held
+;; should it be? call/empty-s, call/fresh, and reify-1st clearly need to
+;; be at the same level, because they're each using knowledge of an
+;; s/c. They may be at the right spot after all.
 
+;; But it may be that that all wants to be separated out from the mplus
+;; and bind bits. That ==, call/fresh, empty-s, and reify-1st want to be
+;; wrapped in a module that merely calls simple-unify, and that conj,
+;; mplus + helpers want to be in their own separate file with pull, and
+;; that those together get required in mini-over-micro.
+
+;; Other stuff. 
 ;; We'd like to get rid of the hashtable and kludge in a payload.
 ;; We'd like to allow users to have numbers again, so box everything?
 ;; Re-implement unify with a snazzier algorithm
 ;; Re-architect the datastructure so that we have (cons {uf struct} used-counter)
 
-;; The right order is to:
+;; The right order for the other stuff is to:
 ;; 1) Get rid of the HT and kludge.
 
 ;; For a non-payload root, it just looks like [x]. When it gets a
@@ -57,6 +66,8 @@
     ((_ (g0 g ...) (g0* g* ...) ...)
      (Zzz (disj+ (conj+ g0 g ...)
                  (conj+ g0* g* ...) ...)))))
+
+(define (pull stream) (if (procedure? stream) (pull (stream)) stream))
 
 (define (take* stream)
   (let ((stream (pull stream)))
@@ -102,62 +113,3 @@
      (query n q
        (fresh (x ...) g0 g ... (== (list x ...) q))))))
 
-(define (call/empty-s g) (g empty-s))
-
-(define (pull stream) (if (procedure? stream) (pull (stream)) stream))
-
-(define (walk-reify* v s)
-  (let ((v (walk-reify v s)))
-    (cond
-      ((vector? v) v)
-      ((pair? v) (cons (walk-reify* (car v) s) (walk-reify* (cdr v) s)))
-      (else v))))
-
-(define (walk-reify u s)
-  (let ((pr (and (vector? u) (assq u s))))
-    (if pr (walk-reify (cdr pr) s) u)))
-
-(define (reify-s v s)
-  (let ((v (walk-reify v s)))
-    (cond
-      ((vector? v)
-       (let ((name (reify-name (length s))))
-         (cons `(,v . ,name) s)))
-      ((pair? v) (reify-s (cdr v) (reify-s (car v) s)))
-      (else s))))
-
-(define (reify-1st s/c) 
-  (let ((v (s-walk* 0 (car s/c)))) ;;; <----------- diiirty dirtiness.
-    (r-walk* v (reify-r v '()))))
-
-(define (make-walk* walk)
-  (letrec
-    ((w*
-      (lambda (v s)
-        (let ((v (walk v s)))
-          (cond
-            ((var? v) v)
-            ((pair? v) (cons (w* (car v) s)
-                         (w* (cdr v) s)))
-            (else v))))))
-    w*))
-
-(define (r-walk u r)
-  (let ((pr (and (var? u) (assq u r))))
-    (if pr (r-walk (cdr pr) r) u)))
-
-(define s-walk* (make-walk* s-walk))
-(define r-walk* (make-walk* r-walk))
-
-(define (reify-r v s)
-  (let ((v (r-walk v s)))
-    (cond
-      ((var? v)
-       (let  ((n (reify-name (length s))))
-         (cons `(,v . ,n) s)))
-      ((pair? v) (reify-r (cdr v) (reify-r (car v) s)))
-      (else s))))
-
-(define (reify-name n)
-  (string->symbol
-    (string-append "_" "." (number->string n))))
